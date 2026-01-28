@@ -1,0 +1,28 @@
+.TopicInfo{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    width: 40vw;
+    height: 40vh;
+    position: absolute;
+    border: 0.5px solid lightslategray;
+    border-radius: 16px;
+    background-color: #0b1220;
+    margin: 0 32vw;
+}
+.TopicInfo .Title{
+    display: flex;
+    width: 100%;
+    justify-content: center;
+}
+.TopicInfo label{
+    padding: 1em;
+    width: 80%;
+    margin: -1em 0;
+}
+.TopicInfo .ButtonContainer{
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    gap: 1em;
+}

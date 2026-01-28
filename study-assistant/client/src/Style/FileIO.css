@@ -1,0 +1,76 @@
+.CenterViewFooter{
+  display: flex;
+  flex-direction: column;
+  width: 70vw;
+  height: 31vh;
+  border: 0.5px solid lightslategray;
+  background: #0b1220;
+  border-radius: 16px;
+  padding: 0 2em;
+  margin-top: 1rem;
+}
+.CenterViewFooter button{
+  margin: 1em;
+  width: 20%;
+}
+.CenterViewFooter input{
+  border-color: lightslategrey;
+  width: 20%;
+  height: 25px;
+}
+/* .CenterViewFooter div{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+} */
+.CenterViewFooter hr{
+  border-color: lightslategray;
+  width: 100%;
+}
+.ResourceContainerHeader{
+  display: flex;
+  width: 100%;
+  max-height: 40%;
+  margin: 0px;
+}
+.ResourceContainerHeader h2{
+  width: 80%;
+
+}
+.ResourceContainerHeader button{
+  width: 100px;
+}
+.ResourceContainerBody{
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: scroll;
+  align-items: center;
+  gap: 1em;
+}
+
+.contentItemContainer{
+  padding: 0.2em 2em ;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  min-width: 65%;
+}
+.contentItem{
+  display: flex;
+  border: 1px solid lightslategray;
+  border-radius: 15px;
+  width: 80%;
+  background-color: rgba(255, 255, 255, 0.02);
+}
+.contentItem .buttonContainer{
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  width: 35%;
+}
+.file{
+  display: flex;
+  justify-content: center;
+}

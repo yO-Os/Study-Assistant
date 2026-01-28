@@ -1,0 +1,10 @@
+.MainPage{
+  display: flex;
+  overflow: scroll;
+  /* margin-top: 40px; */
+}
+
+.Centerview{
+  display: flex;
+  flex-direction: column;
+}

@@ -1,0 +1,32 @@
+.NavHeader{
+    display: flex;
+    width: 95vw;
+    height: 40px;
+    margin: 10px;
+    border-bottom: 0.5px solid lightslategray;
+}
+.NavButtonContainer{
+    display: flex;
+    width: 50%;
+    height: 100%;
+    align-items: end;
+    justify-content: end;
+    gap: 2rem;
+
+}
+.NavHeaderTitle{
+    display: flex;
+    width: 50%;
+    height: 100%;
+    align-items: center;
+    justify-content: start;
+}
+.NavButtonContainer button{
+    border: none;
+    background-color: transparent;
+    color: whitesmoke;
+}
+.NavButtonContainer button:hover{
+    text-shadow: -0 0 5px cyan;
+    
+}

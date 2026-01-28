@@ -1,0 +1,20 @@
+tbody{
+    width: 90vw;
+    height: 30vh;
+    overflow-y: scroll;
+    scrollbar-width: thin;
+    scrollbar-color: #0b1220 rgba(255, 255, 255, 0.04);
+    text-align: center;
+
+}
+thead{
+    width: 90vw;
+}
+tr, th, td{
+    border-bottom: 0.2px solid lightslategray;
+    max-height: 5px;
+}
+table{
+    width: 100%;
+    margin-top: 1rem;
+}
