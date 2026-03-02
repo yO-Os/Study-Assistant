@@ -20,6 +20,7 @@ export default function Topics({show,fetchTopics,topics,deleteTopic,editTopic,op
             </div>
             <hr />
             {
+                topics.length>0?
                 topics.map((item)=>(
                     <div key={item._id} className='Topic'>
                         <div className='info'>
@@ -32,7 +33,8 @@ export default function Topics({show,fetchTopics,topics,deleteTopic,editTopic,op
                         </div>
 
                     </div>
-                ))
+                )):<h2 style={{textAlign:'center'}}>No Topics yet</h2>
+                
             }
         </div>
         <hr />

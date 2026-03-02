@@ -14,8 +14,7 @@ const MCQ= new mongoose.Schema(
             type:[String],
             required:true
         },answer:{
-            type:Number,
-            enum:[0,1,2,3],
+            type:String,
             required:true
         }
     }

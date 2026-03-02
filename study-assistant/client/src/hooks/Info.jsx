@@ -1,6 +1,8 @@
 import React,{ useState } from "react";
+import { compress } from '@quicktoolsone/pdf-compress';
 import api from "../services/api.js";
-export default function useInfo(){
+export default function useInfo(userName){
+    console.log("useInfo ",userName);
     const [visible,setVisible]=useState('hidden');
     const [title,setTitle]=useState('');
     const [description,setDescription]=useState('');
@@ -19,21 +21,21 @@ export default function useInfo(){
     const [isCard,setIscard]=useState(true);
     const [isAddCard,setIsAddCard]=useState(true)
     const [cardId,setCardId]=useState("")
-    const userName="yonas zerufael";
-    const handleNameChange=(event)=>setTitle(event.target.value);
-    const handleDescriptionChange=(event)=>setDescription(event.target.value);
-    const convertToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
+    const [sharedTopics, setSharedTopics] = useState([]);
 
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-      
-      const base64String = reader.result.split(",")[1];
-      resolve(base64String);
-    };
-    reader.onerror = (error) => reject(error);
-  });
+    const handleNameChange=(input)=>setTitle(input);
+    const handleDescriptionChange=(input)=>setDescription(input);
+    const convertToBase64 = (fileOrBlob) => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(fileOrBlob);
+        reader.onload = () => {
+            // Get string after the comma (removes "data:application/pdf;base64,")
+            const base64String = reader.result.split(",")[1];
+            resolve(base64String);
+        };
+        reader.onerror = (error) => reject(error);
+    });
 };
     const handleNameChangeEdit=(event)=>{   
         setTitleEdit(event.target.value);
@@ -112,10 +114,11 @@ export default function useInfo(){
         
     }
     const fetchTopics=async()=>{
+        if (!userName) return;
             try{
-                const response=await api.get("/mainPage/getTopics");
+                const response=await api.get(`/mainPage/getTopics/${userName}`);
                 setTopics(response.data)
-            
+                console.log(response.data);
             }catch(err){
                 alert(err);
             }
@@ -123,6 +126,7 @@ export default function useInfo(){
     const deleteTopic =async(id)=>{
         try{
             await api.delete(`/mainPage/deleteTopic/${id}`);
+            setFlashCard([])
             fetchTopics();
         }catch(err){
             alert(err);
@@ -155,42 +159,39 @@ export default function useInfo(){
             alert(err)
         }
     }
-    const generateContent=async()=>{
-        try{
-            setGenerating('Generating...')
-            console.log(generating);
-            console.log("generating");
-            await api.post("/mainPage/generateContent",{
-                file:file,
-                topicId:topicId
-            })
-            setGenerating("Generate Flash Cards & MCQ");
-            console.log(generating);
-            console.log("generating finished");
-            openTopic(topicId);
-        }catch(err){
-            setGenerating("Generate Flash Cards & MCQ");
-            console.log(generating);
-            console.log("generating finished");
-            alert(err);
-        }
+
+    const handleFileChange = (e) => {
+    const pdf = e.target.files[0];
+    if (!pdf) return;
+    
+    console.log("File selected:", pdf.name);
+    setFile(pdf); 
+};
+
+const generateContent = async () => {
+    if (!file) return alert("Please upload a file");
+    if (!topicId) return alert("Select a topic");
+
+    setGenerating('Generating...');
+
+    // Use FormData to send the REAL file object, not a string
+    const formData = new FormData();
+    formData.append("file", file); // The 'file' from your state
+    formData.append("topicId", topicId);
+
+    try {
+        await api.post("/mainPage/generateContent", formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
+
+        setGenerating("Generate Flash Cards & MCQ");
+        await openTopic(topicId, false);
+        alert("Done! Go check your cards.");
+    } catch (err) {
+        setGenerating("Generate Flash Cards & MCQ");
+        alert(err.response?.data?.error || err.message);
     }
-    const handleFileChange=async (e)=>{
-        const pdf=e.target.files[0];
-        if (!pdf){
-            alert("please upload a pdf first")
-            return
-        }
-        console.log("File selected:", pdf.name);
-        try{
-            const base64=await convertToBase64(pdf);
-            console.log("Base64 conversion successful. Length:", base64.length);
-            setFile(base64);
-        }catch(err){
-            alert(err)
-        }
-        
-    }
+};
     const deleteContent=async(contentId)=>{
         try{
             if (isCard){
@@ -215,5 +216,61 @@ export default function useInfo(){
         setIscard(isCrd);
     }
     
-    return{visible,show,hide,title,handleNameChange,description,handleDescriptionChange,save,fetchTopics,topics,deleteTopic,editTopic,openTopic,flashCard,mcq,handleDescriptionChangeEdit,handleNameChangeEdit,titleEdit,descriptionEdit,titlePlaceHolder,descriptionPlaceHolder,headerPlaceHolder,call,handleFileChange,generateContent,generating,userName,deleteContent,changeIsCard,handleContent};
+// Add this state to your useInfo hook
+const [shareRecipient, setShareRecipient] = useState('');
+
+
+const shareTopicWithUser = async () => {
+    try {
+        if (!topicId) return alert("Please select a topic folder first!");
+        if (!shareRecipient) return alert("Please enter a username to share with.");
+
+        await api.post("/share/send", {
+            topicId: topicId,
+            senderName: userName,
+            recipientName: shareRecipient
+        });
+
+        alert(`Topic shared with ${shareRecipient}!`);
+        setShareRecipient(''); // Clear input after success
+    } catch (err) {
+        alert(err.response?.data?.error || "Sharing failed");
+    }
+};
+
+
+const fetchSharedTopics = async () => {
+    if (!userName) return;
+    try {
+        const response = await api.get(`/share/received/${userName}`);
+        setSharedTopics(response.data);
+    } catch (err) {
+        console.error("Error fetching shared topics:", err);
+    }
+};
+// Inside your useInfo hook
+const [selectedTopicId, setSelectedTopicId] = useState(""); 
+
+const handleShare = async () => {
+    try {
+        if (!selectedTopicId) return alert("Please select a topic to share");
+        if (!shareRecipient) return alert("Please enter your friend's username");
+
+        await api.post("/share/send", {
+            topicId: selectedTopicId,
+            senderName: userName,
+            recipientName: shareRecipient
+        });
+
+        alert("Topic shared successfully!");
+        setShareRecipient(""); // Reset input
+    } catch (err) {
+        alert(err.response?.data?.error || "Sharing failed");
+    }
+};
+
+// Return selectedTopicId, setSelectedTopicId, shareRecipient, setShareRecipient, handleShare
+
+    
+    return{selectedTopicId, setSelectedTopicId, shareRecipient, setShareRecipient,handleShare,shareRecipient,fetchSharedTopics,shareTopicWithUser,visible,show,hide,title,handleNameChange,description,handleDescriptionChange,save,fetchTopics,topics,deleteTopic,editTopic,openTopic,flashCard,mcq,handleDescriptionChangeEdit,handleNameChangeEdit,titleEdit,descriptionEdit,titlePlaceHolder,descriptionPlaceHolder,headerPlaceHolder,call,handleFileChange,generateContent,generating,userName,deleteContent,changeIsCard,handleContent};
 }

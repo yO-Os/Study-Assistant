@@ -70,25 +70,32 @@ exports.getTable=async(req,res)=>{
     }
     
 }
- exports.getAnalystics=async(req,res)=>{
+exports.getAnalystics=async(req,res)=>{
     try{
         const analystics1=await Topics.aggregate([
             {$match:{userName:req.params.userName}},
 
             {
 
-                $lookup:{
-
-                    from:"progresses",
-
-                    let: { topic_id: "$_id" },
-                    pipeline: [{ $match: { $expr: { $eq: ["$topicId", { $toString: "$$topic_id" }] } } }
-    ],
-
-                    as:"contentProgress"
-
+                $lookup: {
+    from: "progresses",
+    let: { topicIdValue: "$_id" }, 
+    pipeline: [
+        {
+            $match: {
+                $expr: {
+                    $or: [
+                        // Try matching as ObjectId
+                        { $eq: ["$topicId", "$$topicIdValue"] },
+                        // Try matching as String
+                        { $eq: ["$topicId", { $toString: "$$topicIdValue" }] }
+                    ]
                 }
-
+            }
+        }
+    ],
+    as: "contentProgress"
+}
             },{
 
                 $project:{
@@ -139,6 +146,7 @@ exports.getTable=async(req,res)=>{
 
         }
 ])
+console.log("DEBUG:", JSON.stringify(analystics1[0]?.contentProgress, null, 2));
     const analystics2= await Topics.aggregate([
         {$match:{userName:req.params.userName}},
             {

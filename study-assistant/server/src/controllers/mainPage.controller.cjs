@@ -15,7 +15,7 @@ exports.addTopic=async (req,res)=>{
 }
 exports.getAllTopics=async (req,res)=>{
     try{
-        const topics=await Topic.find({userName:"yonas zerufael"})
+        const topics=await Topic.find({userName:req.params.userName})
         res.status(200).json(topics);
     }catch(err){
         res.status(500).json(err);
@@ -34,7 +34,7 @@ exports.deleteTopic=async(req,res)=>{
 exports.editTopic=async(req,res)=>{
     try{
         const {topicId,titleEdit,descriptionEdit}=req.body;
-         Topic.findByIdAndUpdate(topicId,{title:titleEdit,description:descriptionEdit},{new:true,runValidators:true})
+         const updated=await Topic.findByIdAndUpdate(topicId,{title:titleEdit,description:descriptionEdit},{new:true,runValidators:true})
         if(!updated){
             res.status(404).json("Topic Not Found")
         }
@@ -93,30 +93,52 @@ exports.addCards=async(req,res)=>{
         res.status(400).json(err.message);
     }
 }
-exports.generate=async(req,res)=>{
-    console.log("Body received:", Object.keys(req.body));
-    
-    const {file,topicId}=req.body
-    try{
-        const content=await generateContent.generateStudyMaterial(file);
+exports.generate = async (req, res) => {
+    try {
+        const { topicId } = req.body;
+        if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+        const pdfBase64 = req.file.buffer.toString('base64');
+        const result = await generateContent.generateStudyMaterial(pdfBase64);
+
+        // Ensure topicId is a string when saving to match your Progress schema
+const topicIdString = topicId.toString(); 
+
         
-        const flashcardsWithTopic = content.flashcards.map(card => ({
-            ...card,         
-            topicId: topicId  
-        }));
+        if (result.flashcards && result.flashcards.length > 0) {
+            const flashcardData = result.flashcards.map(card => ({
+                question: card.question,
+                answer: card.answer,
+                topicId: topicIdString // Link it to the topic
+            }));
+            await FlashCard.insertMany(flashcardData);
+            await Topic.findByIdAndUpdate(topicId,
+            { $inc: { numberOfCards: flashcardData.length } }, 
+            { new: true, runValidators: true })
+        }
 
-        const mcqsWithTopic = content.mcqs.map(item => ({
-            ...item,
-            topicId: topicId
-        }));
+        // 2. Save MCQs
+        if (result.mcqs && result.mcqs.length > 0) {
+            const mcqData = result.mcqs.map(q => ({
+                question: q.question,
+                options: q.options,
+                answer: q.correctAnswer,
+                topicId: topicIdString
+            }));
+            await MCQ.insertMany(mcqData);
+        }
 
-        await FlashCard.insertMany(flashcardsWithTopic, { ordered: false });
-        await MCQ.insertMany(mcqsWithTopic,{ ordered: false });
-        res.status(200).json();
-    }catch(err){
-        res.status(400).json(err);
+        // Return success so the frontend can refresh
+        res.json({ 
+            success: true, 
+            message: `Generated ${result.flashcards.length} cards and ${result.mcqs.length} MCQs` 
+        });
+
+    } catch (err) {
+        console.error("Database Save Error:", err);
+        res.status(500).json({ error: err.message });
     }
-}
+};
 exports.deleteCards=async(req,res)=>{
     try{
         await FlashCard.deleteOne({_id:req.params.cardId})

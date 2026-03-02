@@ -20,18 +20,13 @@ const userSchema=new mongoose.Schema(
             type:Boolean,
             default:false
         },
-        verifed:{
+        verified:{
             type:Boolean,
             default:false
         },
         verifyToken:{
-            type:String,
-        },
-        createdAt:{
-            type:Date,
-            default:Date.now
+            type:String
         }
-
     }
 );
 
